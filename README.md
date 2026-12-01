@@ -1,32 +1,18 @@
-<p align="center">
-  <a href="https://sunnyim228.github.io/ddanggeurang-app/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="img/landing-dark.jpg">
-      <source media="(prefers-color-scheme: light)" srcset="img/landing-light.jpg">
-      <img alt="땡그랑 한 푼 소개 페이지" src="img/landing-light.jpg" width="100%">
-    </picture>
-  </a>
-</p>
-
-<p align="center">
-  <strong><a href="https://sunnyim228.github.io/ddanggeurang-app/">🌐 소개 페이지(랜딩페이지) 열기</a></strong>
-  &nbsp;·&nbsp;
-  <strong><a href="https://sunnyim228.github.io/ddanggeurang-app/app/">📱 웹에서 바로 쓰기 (설치형)</a></strong>
-</p>
-
-<p align="center"><sub>👆 위 화면을 클릭하면 실제 소개 페이지로 바로 이동해요</sub></p>
-
----
-
 # 땡그랑 한 푼
 
 계산대처럼 두드려 적는 용돈기입장. **금액 → 땡그랑 → 분류**, 세 번 누르면 기록 끝.
 
+- **소개 페이지 (랜딩페이지):** https://sunnyim228.github.io/ddanggeurang-app/
 - **웹에서 쓰기 (설치형):** https://sunnyim228.github.io/ddanggeurang-app/app/
-- **소개 페이지:** https://sunnyim228.github.io/ddanggeurang-app/
 - **토스에서:** 토스 앱에서 '땡그랑 한 푼' 검색
 
 무료 · 로그인 없음 · 서버 없음 · 기록은 내 기기에만 저장돼요.
+
+<p align="center">
+  <a href="https://sunnyim228.github.io/ddanggeurang-app/">
+    <img src="img/preview.gif" alt="땡그랑 한 푼 소개 영상" width="720">
+  </a>
+</p>
 
 ---
 
