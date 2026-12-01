@@ -1,41 +1,81 @@
-# 땡그랑 한 푼
+<p align="center">
+  <img src="img/icon.png" alt="땡그랑 한 푼 아이콘" width="84">
+</p>
 
-계산대처럼 두드려 적는 용돈기입장. **금액 → 땡그랑 → 분류**, 세 번 누르면 기록 끝.
+<h1 align="center">땡그랑 한 푼</h1>
 
-- **소개 페이지 (랜딩페이지):** https://sunnyim228.github.io/ddanggeurang-app/
-- **웹에서 쓰기 (설치형):** https://sunnyim228.github.io/ddanggeurang-app/app/
-- **토스에서:** 토스 앱에서 '땡그랑 한 푼' 검색
+<p align="center">
+  계산대처럼 두드려 적는 용돈기입장 · <strong>금액 → 땡그랑 → 분류</strong>, 세 번 누르면 기록 끝<br>
+  <sub>무료 · 로그인 없음 · 서버 없음 · 기록은 내 기기에만 저장돼요</sub>
+</p>
 
-무료 · 로그인 없음 · 서버 없음 · 기록은 내 기기에만 저장돼요.
+<p align="center">
+  <strong><a href="https://sunnyim228.github.io/ddanggeurang-app/">🌐 소개 페이지</a></strong>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <strong><a href="https://sunnyim228.github.io/ddanggeurang-app/app/">📱 웹에서 바로 쓰기</a></strong>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <strong>토스 앱에서 <code>땡그랑 한 푼</code> 검색</strong>
+</p>
 
 <p align="center">
   <a href="https://sunnyim228.github.io/ddanggeurang-app/">
-    <img src="img/preview.gif" alt="땡그랑 한 푼 소개 영상" width="720">
+    <img src="img/preview.gif" alt="땡그랑 한 푼 소개 영상" width="680">
   </a>
 </p>
 
 ---
 
-## 설치하기
+## 이렇게 써요
 
-| 기기 | 방법 |
-|---|---|
-| 아이폰 | 사파리로 위 '웹에서 쓰기' 주소를 열고 → 공유 버튼 → **홈 화면에 추가** |
-| 안드로이드 | 크롬으로 열면 나오는 **앱 설치**(또는 메뉴 → 홈 화면에 추가) |
-| PC (크롬·엣지) | 주소창 오른쪽의 **설치** 아이콘 |
+### ⌨️ 세 번 눌러 적기
+<table>
+  <tr>
+    <td><img src="img/s1.jpg" alt="계산대 두드리듯 쓴 돈을 적어요"></td>
+    <td><img src="img/s2.jpg" alt="말로 적기를 누르고 한 번에 적혀요"></td>
+    <td><img src="img/s3.jpg" alt="자주 가는 곳은 한 번 누르면 기록 끝"></td>
+    <td><img src="img/s4.jpg" alt="어제 쓴 돈도 요일만 누르면 적혀요"></td>
+  </tr>
+</table>
 
-- **업데이트:** 새 버전이 올라오면 다음에 열 때 저절로 바뀌어요. 다시 받을 필요 없어요.
-- **오프라인:** 한 번 연 뒤엔 인터넷이 없어도 열려요.
+### 🧾 영수증으로 돌아보기
+<table>
+  <tr>
+    <td><img src="img/s5.jpg" alt="아침마다 어제 쓴 돈을 영수증으로 보여줘요"></td>
+    <td><img src="img/s6.jpg" alt="매달 초엔 한 달 영수증이 나와요"></td>
+    <td><img src="img/s7.jpg" alt="이번 달 얼마 썼는지 한 문장으로 보여줘요"></td>
+    <td><img src="img/s10.jpg" alt="올해 얼마 모았는지 한 장으로 돌아봐요"></td>
+  </tr>
+</table>
 
-## 백업과 옮기기
-
-- 기록은 그 기기의 브라우저 안에만 있어요. 브라우저 데이터를 지우면 함께 지워지니 가끔 백업해 두세요.
-- 서랍(결산 키) 맨 아래 **백업** → 파일로 저장. 다른 기기에서 **가져오기** → 그대로 이어서 써요(같은 기록은 한 번만 들어가요).
-- 토스에서 쓰던 기록도 토스 쪽에서 백업한 파일을 여기서 가져오면 돼요. 파일이 어려우면 **옮기기**(복사·붙여넣기)도 있어요.
+<details>
+<summary>📸 스크린샷 더 보기 (분류별 상세 · 주간 흐름)</summary>
+<br>
+<table>
+  <tr>
+    <td><img src="img/s8.jpg" alt="교통비 안에서도 버스·택시를 나눠 봐요" width="240"></td>
+    <td><img src="img/s9.jpg" alt="이번 주 흐름을 지난주와 비교해요" width="240"></td>
+  </tr>
+</table>
+</details>
 
 ---
 
-## 왜 만들었나 (PRD)
+## 📲 설치하기
+
+| 기기 | 방법 |
+|---|---|
+| **아이폰** | 사파리로 [웹에서 쓰기](https://sunnyim228.github.io/ddanggeurang-app/app/) 열기 → 공유 버튼 → **홈 화면에 추가** |
+| **안드로이드** | 크롬으로 열면 나오는 **앱 설치** (또는 메뉴 → 홈 화면에 추가) |
+| **PC (크롬·엣지)** | 주소창 오른쪽의 **설치** 아이콘 |
+
+- **자동 업데이트:** 새 버전이 올라오면 다음에 열 때 저절로 바뀌어요.
+- **오프라인:** 한 번 연 뒤엔 인터넷이 없어도 열려요.
+- **백업·옮기기:** 서랍(결산 키) 맨 아래 **백업**으로 파일 저장, 다른 기기에서 **가져오기**(또는 복사·붙여넣기 **옮기기**)로 이어서 써요. 토스 앱 기록도 그대로 가져올 수 있어요.
+
+---
+
+<details>
+<summary><strong>📖 왜 만들었나 (PRD) · 기능 목록 · 개발 정보</strong></summary>
 
 ### 문제
 나의 텅장은 왜 텅장일까? 결제 알림은 오고, 카드값도 남은 돈도 보는데 **이번 달에 순수하게 얼마 썼는지**는 머리로 계산이 안 된다.
@@ -74,10 +114,9 @@
 ### 지표
 첫 기록률, 다음 날 다시 연 비율(D1), 7일 뒤(D7), 사용자 한 명이 한 주에 기록한 날 수.
 
----
-
-## 개발
-
+### 개발
 - 앱은 `app/index.html` 한 파일(React 18, 빌드된 결과)이에요. 소스·작업 기록은 비공개 저장소에서 관리해요.
 - 숫자 글꼴: [갈무리(Galmuri)](https://github.com/quiple/galmuri), SIL Open Font License 1.1 — `Galmuri-OFL.md`
 - 토스 앱인토스 미니앱으로도 출시되어 있어요. 이 저장소는 토스와 관계없는 개인 배포본이에요.
+
+</details>
