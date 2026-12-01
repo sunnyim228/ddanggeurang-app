@@ -41,7 +41,7 @@
 <table>
   <tr>
     <td><img src="img/s5.jpg" alt="아침마다 어제 쓴 돈을 영수증으로 보여줘요"></td>
-    <td><img src="img/s6.jpg" alt="매달 초엔 한 달 영수증이 나와요"></td>
+    <td><img src="img/s6.jpg" alt="한 달 영수증이 분석해 줘요"></td>
     <td><img src="img/s7.jpg" alt="이번 달 얼마 썼는지 한 문장으로 보여줘요"></td>
     <td><img src="img/s10.jpg" alt="올해 얼마 모았는지 한 장으로 돌아봐요"></td>
   </tr>
