@@ -1841,7 +1841,7 @@ function DdaenggeurangApple() {
     try {
       imgs = await dgGetPhotos(src);
     } catch (e) {
-      showToast(/denied|PERMISSION|NOT_ALLOWED|권한/i.test(String(e && (e.code || e.message || e))) ? "사진 권한을 허용하면 읽을 수 있어요" : "사진을 가져오지 못했어요", 3000);
+      showToast(/denied|PERMISSION|NOT_ALLOWED|권한/i.test(String(e && (e.code || e.message || e))) ? "사진 권한을 허용하면 읽을 수 있어요" : "사진을 가져오지 못했어요 · " + dgErrCode(e), 3500);
       return;
     }
     if (!imgs.length || run !== photoRun.current) return;
@@ -1898,7 +1898,7 @@ function DdaenggeurangApple() {
     } catch (e) {
       if (run !== photoRun.current) return;
       setPhotoBusy(null);
-      showToast("사진을 읽지 못했어요 · 잠시 뒤 다시 해 주세요", 3000);
+      showToast("사진을 읽지 못했어요 · " + dgErrCode(e), 4000);
     }
   };
   const updateTransaction = next => {
@@ -6061,6 +6061,7 @@ function VoicePad({
    영수증·결제 알림·배달 내역 사진을 기기 안에서 읽어(tesseract.js, dist/ocr) 금액·가게·날짜를 채운다(결제는 사람이 고름).
    사진은 어디에도 보내지 않고, 읽기 도구는 사진 키를 처음 누를 때만 불러온다(키판 속도 그대로). */
 let DG_OCR = null;
+const dgErrCode = e => String(e && (e.code || e.message || e) || "?").replace(/\s+/g, " ").slice(0, 40);
 function dgOcrWorker() {
   if (DG_OCR) return DG_OCR;
   const base = new URL("./ocr/", location.href).href;
@@ -6304,16 +6305,21 @@ function dgPhotoText(reads, base, titles) {
 // 사진 가져오기: 토스에선 SDK 카메라·앨범, 웹에선 파일 고르기
 function dgGetPhotos(src) {
   const A = window.__AIT;
-  const uri = r => !r ? null : typeof r === "string" ? r : r.dataUri ? /^data:/.test(r.dataUri) ? r.dataUri : "data:image/jpeg;base64," + r.dataUri : null;
+  const uri = r => {
+    const d = !r ? "" : typeof r === "string" ? r : r.dataUri || "";
+    if (!d) return null;
+    if (/^(data:|blob:|https?:|file:)/.test(d)) return d;
+    return "data:image/jpeg;base64," + d.replace(/\s/g, "");
+  };
   if (IS_TOSS && A && A.camera) {
     if (src === "camera") return Promise.resolve(A.camera({
-      base64: false,
-      maxWidth: 1600
+      base64: true,
+      maxWidth: 700
     })).then(r => [uri(r)].filter(Boolean));
     return Promise.resolve(A.photos({
       maxCount: 5,
-      maxWidth: 1600,
-      base64: false
+      maxWidth: 700,
+      base64: true
     })).then(l => (l || []).map(uri).filter(Boolean));
   }
   return new Promise(res => {
