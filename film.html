@@ -22,6 +22,7 @@ body{margin:0;background:var(--stage);color:var(--ink);font-family:var(--sans);o
 .film{position:relative;height:100%;display:grid;grid-template-rows:auto 1fr auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   background:radial-gradient(60% 50% at 50% 55%,var(--glow),transparent 70%),var(--stage);transition:background 1s}
 .film[data-scene="voice"]{--glow:#1f3328}
+.film[data-scene="photo"]{--glow:#2c2a22}
 .film[data-scene="coin"]{--glow:#4a3712}
 .film[data-scene="lapse"]{--glow:#2a2440}
 .film[data-scene="end"]{--glow:#3b2f17}
@@ -125,7 +126,7 @@ body{margin:0;background:var(--stage);color:var(--ink);font-family:var(--sans);o
       <div class="thumb hide" id="thumb"><div class="sh"></div><div class="f"></div></div>
       <div class="burst" id="burst"></div>
     </div>
-    <div class="big" id="big"><div><small>VERSION</small><span class="v" id="bigV">1.0</span></div><div class="r"><small>NOV</small><span class="d" id="bigD">11.02</span></div></div>
+    <div class="big" id="big"><div><small>VERSION</small><span class="v" id="bigV">1.0</span></div><div class="r"><small id="bigM">NOV</small><span class="d" id="bigD">11.02</span></div></div>
   </div>
 
   <div class="bar">
@@ -150,10 +151,10 @@ body{margin:0;background:var(--stage);color:var(--ink);font-family:var(--sans);o
 
 <script>
 const $=id=>document.getElementById(id);
-const K={"4":[63,564],"5":[151,564],"00":[151,720],coin:[327,681],tile:[65,474],save:[195,568],mic:[256,281],rk:[336,281],mon:[80,323]};
-const IMG="f0 f1 f2 f3 f4 f5 f6 m0 m1 drawer c1 c2 c3 c4 c5 v1.0 v1.1 v1.2 v1.3 v1.4 v1.5 v1.6 v1.7 v1.8 v1.9".split(" ");
+const K={"4":[63,564],"5":[151,564],"00":[151,720],coin:[327,681],tile:[65,474],save:[195,568],mic:[256,281],rk:[336,281],mon:[80,323],cam:[269,281],alb:[195,528],psave:[250,721]};
+const IMG="f0 f1 f2 f3 f4 f5 f6 m0 m1 drawer c1 c2 c3 c4 c5 v1.0 v1.1 v1.2 v1.3 v1.4 v1.5 v1.6 v1.7 v1.8 v1.9 v1.10 v1.11 p0 p1 p2 p3 p3b p4".split(" ");
 IMG.forEach(n=>{const i=new Image();i.src="img/"+n+".jpg"});
-const VER=[["1.0","11.02"],["1.1","11.03"],["1.2","11.03"],["1.3","11.04"],["1.4","11.09"],["1.5","11.17"],["1.6","11.20"],["1.7","11.21"],["1.8","11.23"],["1.9","11.27"]];
+const VER=[["1.0","11.02"],["1.1","11.03"],["1.2","11.03"],["1.3","11.04"],["1.4","11.09"],["1.5","11.17"],["1.6","11.20"],["1.7","11.21"],["1.8","11.23"],["1.9","11.27"],["1.10","12.01"],["1.11","12.04"]];
 
 /* ── 소리 (누른 뒤에만) ── */
 let ac=null,soundOn=false;
@@ -178,7 +179,7 @@ function burst(live){if(!live)return;ding();const b=$("burst");b.innerHTML="<b>�
 let sayTimer=null;
 function say(t,live){clearInterval(sayTimer);const s=$("say");if(t===null){s.classList.remove("on");return}s.classList.add("on");if(!live){$("sayT").textContent=t;return}
   let i=0;$("sayT").textContent="";sayTimer=setInterval(()=>{i++;$("sayT").textContent=t.slice(0,i);if(i>=t.length)clearInterval(sayTimer)},70)}
-function big(on,i){$("big").classList.toggle("on",on);if(i!=null){$("bigV").textContent=VER[i][0];$("bigD").textContent=VER[i][1]}}
+function big(on,i){$("big").classList.toggle("on",on);if(i!=null){$("bigV").textContent=VER[i][0];$("bigD").textContent=VER[i][1];$("bigM").textContent=VER[i][1].startsWith("12")?"DEC":"NOV"}}
 function end(on){$("end").classList.toggle("on",on)}
 
 /* ── 타임라인 (초) ── */
@@ -202,18 +203,22 @@ at(10.5,l=>{scene("voice");cap("EP.7","말로 적다가 말이 꼬여도",l)});t
 at(11.8,()=>thumbTo("away"));
 at(12.0,l=>say("빽다방 오천 원… 아, 빼기 사천 원",l));
 at(14.4,l=>{say(null);scr("m1");cap("EP.7",'<span class="pix">5,000 − 4,000 = 1,000</span>원',l)});
-at(16.2,l=>{scene("coin");cap("EP.6","결산은 동전 뒤집기로",l)});tap(16.9,"rk","drawer");tap(17.8,"mon","c1");at(18.05,()=>thumbTo("away"));
-at(18.2,()=>scr("c2"));at(18.55,()=>scr("c3"));at(18.75,l=>burst(l));at(19.05,()=>scr("c4"));at(19.5,()=>scr("c5"));
-at(19.9,l=>cap("EP.6",'11월엔 <span class="pix">31.8</span>만 원 썼어요',l));
-const L0=21.8,STEP=.3;
-at(L0,l=>{scene("lapse");thumbTo("hide");pose("sway");cap("TIMELAPSE",'26일, <span class="pix">37</span>번의 업데이트',l);big(true,0)});
+at(16.2,l=>{scene("photo");scr("p0");cap("EP.11","영수증 사진 한 장이면",l)});tap(16.9,"cam","p1");tap(17.8,"alb","p2");at(18.05,()=>thumbTo("away"));
+at(18.3,l=>cap("EP.11","기기 안에서 읽어서",l));
+at(19.3,l=>{scr("p3");cap("EP.11","금액·가게·날짜·결제가 채워져요",l)});
+at(20.5,()=>scr("p3b"));tap(21.1,"psave","p4");at(21.35,l=>burst(l));at(21.6,()=>thumbTo("away"));
+at(22,l=>{scene("coin");cap("EP.6","결산은 동전 뒤집기로",l)});tap(22.7,"rk","drawer");tap(23.6,"mon","c1");at(23.85,()=>thumbTo("away"));
+at(24,()=>scr("c2"));at(24.35,()=>scr("c3"));at(24.55,l=>burst(l));at(24.85,()=>scr("c4"));at(25.3,()=>scr("c5"));
+at(25.7,l=>cap("EP.6",'11월엔 <span class="pix">31.8</span>만 원 썼어요',l));
+const L0=27.6,STEP=.27;
+at(L0,l=>{scene("lapse");thumbTo("hide");pose("sway");cap("TIMELAPSE",'33일, <span class="pix">40</span>번의 업데이트',l);big(true,0)});
 VER.forEach((v,i)=>at(L0+.15+i*STEP,()=>{scr("v"+v[0]);big(true,i)}));
 const L1=L0+.15+VER.length*STEP+.4;
 at(L1,l=>{big(false);pose("flat");cap("NOW","지금이 제일 나은 땡그랑",l)});
 at(L1+1.9,l=>{scene("end");end(true)});
 T.sort((a,b)=>a[0]-b[0]);
 const DUR=F(L1+3.2);
-$("track").innerHTML+=[2.6,10.5,16.2,L0,L1+1.9].map(t=>`<span class="mk" style="left:${F(t)/DUR*100}%"></span>`).join("");
+$("track").innerHTML+=[2.6,10.5,16.2,22.0,L0,L1+1.9].map(t=>`<span class="mk" style="left:${F(t)/DUR*100}%"></span>`).join("");
 
 /* ── 재생 ── */
 let t=0,last=null,playing=true,idx=0;
@@ -232,7 +237,7 @@ trk.addEventListener("pointerdown",e=>{seek(fromX(e));trk.setPointerCapture(e.po
 trk.addEventListener("keydown",e=>{if(e.key==="ArrowRight")seek(t+2);if(e.key==="ArrowLeft")seek(t-2)});
 const EMB=window.self!==window.top;
 addEventListener("message",e=>{if(e.data==="dg-play"){if(t>=DUR)seek(0);setPlay(true)}if(e.data==="dg-pause")setPlay(false)});
-if(reduce){seek(F(20.5));setPlay(false)}else{seek(0);if(EMB)setPlay(false)}
+if(reduce){seek(F(26.3));setPlay(false)}else{seek(0);if(EMB)setPlay(false)}
 requestAnimationFrame(loop);
 </script>
 
