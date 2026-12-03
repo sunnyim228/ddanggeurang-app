@@ -2826,7 +2826,7 @@ function WhatsNew({
     "aria-label": "새로워진 점"
   }, /*#__PURE__*/React.createElement("div", {
     className: "dgn-t"
-  }, /*#__PURE__*/React.createElement("i", null), "새로워졌어요"), /*#__PURE__*/React.createElement("p", null, "📷 사진으로 적어요. 영수증을 찍거나 결제 알림·배달 내역 캡쳐를 고르면 금액·가게·날짜·결제가 채워져요."), /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement("i", null), "새로워졌어요"), /*#__PURE__*/React.createElement("p", null, "📷 사진으로 적어요. 영수증을 찍거나 결제 알림·배달 내역 캡쳐를 고르면 금액·가게·날짜가 채워져요. 결제는 골라 주세요."), /*#__PURE__*/React.createElement("p", {
     className: "dgn-s"
   }, "계산대 윗판 '사진' 키를 눌러 보세요. 틀린 곳만 고치면 끝. 사진은 이 기기 안에서만 읽어요."), /*#__PURE__*/React.createElement("div", {
     className: "dgn-b"
@@ -4228,8 +4228,8 @@ function EditSheet({
   }, h("i", null), f.name ? txn.title : "가게 이름 못 찾음"), h("div", {
     className: f.date ? "ok" : "q"
   }, h("i", null), f.date ? "날짜 찾음" : "날짜는 오늘로"), h("div", {
-    className: f.pay ? "ok" : "q"
-  }, h("i", null), f.pay ? "결제 " + (txn.payment || "") : "결제는 짐작"), h("small", null, "주황 칸만 확인해 주세요."))), h("div", {
+    className: "wait"
+  }, h("i", null), "결제는 아래에서 골라요"), h("small", null, "주황 칸만 확인해 주세요."))), h("div", {
     className: "dge-plate"
   }, h("label", {
     className: "dge-lcd " + txn.type
@@ -4264,7 +4264,7 @@ function EditSheet({
     placeholder: "예: 만세국수"
   })), h("div", {
     className: "dge-row"
-  }, h("span", null, mk(f.pay), "결제"), h("i"), h("div", {
+  }, h("span", null, "결제"), h("i"), h("div", {
     className: "dge-seg"
   }, PAYMENTS.map(p => h("button", {
     key: p,
@@ -6058,7 +6058,7 @@ function VoicePad({
   }, chosen.length ? `${chosen.length}건 넣기 · ${fmtN(total)}원` : "넣기"))));
 }
 /* ----------------------------- 1.11 사진으로 적기 -----------------------------
-   영수증·결제 알림·배달 내역 사진을 기기 안에서 읽어(tesseract.js, dist/ocr) 금액·가게·날짜·결제를 채운다.
+   영수증·결제 알림·배달 내역 사진을 기기 안에서 읽어(tesseract.js, dist/ocr) 금액·가게·날짜를 채운다(결제는 사람이 고름).
    사진은 어디에도 보내지 않고, 읽기 도구는 사진 키를 처음 누를 때만 불러온다(키판 속도 그대로). */
 let DG_OCR = null;
 function dgOcrWorker() {
@@ -6213,6 +6213,49 @@ function dgOcrCards(t) {
   if (cur.length) blocks.push(cur.join("\n"));
   return blocks.join("\n\n");
 }
+// 1.11.1 결제 내역 목록 꼴: 한 줄에 '이름 … 금액원'(금액만 다음 줄이어도), 위에 '12월 4일'·'오늘'·'어제' 머리줄이 있으면 그 날짜
+const DG_LIST_SKIP = /잔액|누적|한도|합\s*계|총\s*액|이번\s*달|지난\s*달|전체|사용\s*금액|결제\s*예정|포인트|혜택|적립|캐시백/;
+function dgListLines(t, base, titles) {
+  const out = [];
+  const raw = String(t || "").split(/\n/).map(s => s.trim()).filter(Boolean);
+  let date = null;
+  const by = Number(base.slice(0, 4)),
+    bm = Number(base.slice(5, 7));
+  for (let i = 0; i < raw.length; i++) {
+    let ln = raw[i];
+    const dh = ln.match(/^(?:(20\d{2})\s*[.년]\s*)?(\d{1,2})\s*[월.\/]\s*(\d{1,2})\s*일?(?:\s*[(]?[월화수목금토일](?:요일)?[)]?)?$/);
+    if (dh) {
+      const mo = Number(dh[2]),
+        d = Number(dh[3]);
+      const y = dh[1] ? Number(dh[1]) : mo > bm ? by - 1 : by;
+      const ds = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && ds <= base) date = ds;
+      continue;
+    }
+    if (/^오늘\b/.test(ln) && !/\d\s*원/.test(ln)) { date = base; continue; }
+    if (/^어제\b/.test(ln) && !/\d\s*원/.test(ln)) { date = addDays(base, -1); continue; }
+    // 이름만 있고 금액이 바로 다음 줄이면 합침
+    if (!/\d\s*원/.test(ln) && raw[i + 1] && /^[-−]?\s*(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원$/.test(raw[i + 1])) ln = ln + " " + raw[++i];
+    const m = ln.match(/^(.*?)\s*([-−+]?)\s*(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원\s*$/);
+    if (!m || m[2] === "+" || DG_LIST_SKIP.test(ln)) continue;
+    let nm = m[1].replace(/[^가-힣A-Za-z0-9&'.\- ]/g, " ").replace(/\s+/g, " ").trim();
+    if (!/[가-힣]{2,}|[A-Za-z]{3,}/.test(nm) || /^\d/.test(nm) && !/[가-힣]/.test(nm)) continue;
+    const amt = Number(m[3].replace(/,/g, ""));
+    if (amt < 100 || amt > 99999999) continue;
+    // 아랫줄(시간 · 카드 · 일시불)에서 결제 방법
+    const sub = raw[i + 1] && !/\d\s*원/.test(raw[i + 1]) ? raw[i + 1] : "";
+    const pay = /체크|계좌|이체|현금|출금/.test(sub) ? "내 돈" : /일시불|할부|신용|카드|Edition|페이/i.test(sub) ? "신용카드" : "";
+    if (sub && /\d{1,2}:\d{2}/.test(sub)) i++;
+    nm = dgNear(nm.slice(0, 20), titles);
+    const [, mo, d] = (date || base).split("-");
+    out.push({
+      line: `${Number(mo)}월 ${Number(d)}일 ${nm} ${amt}원${pay === "신용카드" ? " 신용카드" : ""}`,
+      dated: !!date,
+      pay: !!pay
+    });
+  }
+  return out;
+}
 // 사진마다 읽은 글 → 몰아쓰기 줄 글(parseBatch가 읽는 꼴) + 찾은 칸
 function dgPhotoText(reads, base, titles) {
   const lines = [];
@@ -6236,15 +6279,26 @@ function dgPhotoText(reads, base, titles) {
       continue;
     }
     const rc = dgRcptLine(r.t, r.t2, base, titles);
-    if (!rc) continue;
+    if (!rc) {
+      // 결제 내역 목록(토스·카드앱·은행앱 캡쳐): '가게 6,200원' + 아랫줄 '11:13 · 카드 · 일시불'
+      const ls = dgListLines(r.t, base, titles);
+      const ls2 = ls.length ? ls : dgListLines(r.t2, base, titles);
+      for (const l of ls2) {
+        lines.push(l.line);
+        if (l.dated) found.date = true;
+        if (l.pay) found.pay = true;
+      }
+      continue;
+    }
     if (rc.date) found.date = true;
     if (rc.pay) found.pay = true;
     const [y, mo, d] = (rc.date || base).split("-");
     lines.push(`${Number(mo)}월 ${Number(d)}일 ${rc.store || "영수증"} ${rc.amount}원${rc.pay === "신용카드" ? " 신용카드" : ""}`);
   }
+  // 1.11.1 결제(카드·내 돈)는 사진에서 읽지 않고 사람이 고름
   return {
-    text: lines.join("\n"),
-    found
+    text: lines.join("\n").replace(/ 신용카드$/gm, ""),
+    found: { date: found.date, pay: false }
   };
 }
 // 사진 가져오기: 토스에선 SDK 카메라·앨범, 웹에선 파일 고르기
@@ -6292,7 +6346,7 @@ async function dgOcrRead(imgs, onStep) {
     const c = await dgOcrPrep(imgs[i], false);
     const t = (await w.recognize(c)).data.text || "";
     let t2 = "";
-    if (!dgIsCard(t) && !dgRcptTotal(t)) {
+    if (!dgIsCard(t) && !dgRcptTotal(t) && !dgListLines(t, "2999-12-31", []).length) {
       onStep({
         k: "again",
         i,
