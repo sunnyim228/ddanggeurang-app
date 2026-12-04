@@ -6234,7 +6234,7 @@ function dgListLines(t, base, titles) {
   for (let i = 0; i < raw.length; i++) {
     let ln = raw[i];
     // 날짜 머리줄: '12월 3일 수요일'·'12.03 (수)'·'2026년 12월 3일'·'3일 수요일'(달 없으면 이번 달, 오늘보다 뒤면 지난달)·'오늘'·'어제'·'그제'
-    const dh = ln.match(/^(?:(20\d{2})\s*[.년\-\/]\s*)?(?:(\d{1,2})\s*(?:월|[.\/\-])\s*)?(\d{1,2})\s*(일)?\s*(?:[(]?\s*([월화수목금토일])(?:요일)?\s*[)]?)?(?=\s|$)/);
+    const dh = ln.match(/^(?:(20\d{2})\s*[.년\-\/]\s*)?(?:(\d{1,2})\s*(?:월|[.\/\-])\s*)?(\d{1,2})\s*(일)?\s*(?:[(]?\s*([월화수목금토일])(?:요일)?\s*[)]?)?(?![0-9,])/);
     if (dh && (dh[2] || dh[4] && dh[5])) {
       let mo = dh[2] ? Number(dh[2]) : bm,
         d = Number(dh[3]),
@@ -6249,7 +6249,7 @@ function dgListLines(t, base, titles) {
         continue; // 날짜 줄 옆 금액은 그날 합계라 건으로 안 셈
       }
     }
-    const rel = ln.match(/^(오늘|어제|그제|그저께)(?=\s|$|[(·])/);
+    const rel = ln.match(/^(오늘|어제|그제|그저께)(?![가-힣])/);
     if (rel) {
       date = addDays(base, rel[1] === "오늘" ? 0 : rel[1] === "어제" ? -1 : -2);
       continue;
@@ -6269,7 +6269,7 @@ function dgListLines(t, base, titles) {
     nm = dgNear(nm.slice(0, 20), titles);
     // 아랫줄에 '12.03 11:13'·'12월 3일'처럼 날짜가 있으면 그 건만 그날
     let own = null;
-    const sd = sub.match(/(?:^|\s)(\d{1,2})\s*(?:월\s*|[.\/])\s*(\d{1,2})\s*일?(?=\s|$|[(·,])/);
+    const sd = sub.match(/(?:^|\s)(\d{1,2})\s*(?:월\s*|[.\/])\s*(\d{1,2})\s*일?(?![0-9,])/);
     if (sd) {
       const smo = Number(sd[1]), sdd = Number(sd[2]);
       let ds = `${by}-${String(smo).padStart(2, "0")}-${String(sdd).padStart(2, "0")}`;
