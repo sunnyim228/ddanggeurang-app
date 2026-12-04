@@ -907,7 +907,8 @@ function cardForecast(transactions) {
   const bills = transactions.filter(t => t.category === "카드대금").sort((a, b) => a.date < b.date ? 1 : -1);
   const last = bills[0] || null;
   const since = last ? last.date : "0000-00-00";
-  const list = transactions.filter(t => isSpend(t) && t.payment === "신용카드" && t.date > since).sort((a, b) => b.amount - a.amount);
+  // 1.12 결제(카드·내 돈)를 더 묻지 않아서 카드값 예고는 끔
+  const list = [];
   return {
     last,
     total: sumAmt(list),
@@ -3587,7 +3588,7 @@ function ReportSummary({
     className: "em"
   }, catInfo(t.category).emoji), h("span", {
     className: "tx"
-  }, labelOf(t), h("small", null, t.category, t.payment ? " · " + t.payment : "")), h("b", {
+  }, labelOf(t), h("small", null, t.category)), h("b", {
     className: t.type
   }, t.type === "expense" ? "" : t.type === "income" ? "+" : "⇢", fmtN(t.amount)))) : h("div", {
     className: "dgr-none"
@@ -3649,7 +3650,7 @@ function ReportSummary({
     className: "em"
   }, catInfo(t.category).emoji), h("span", {
     className: "tx"
-  }, labelOf(t), h("small", null, t.category, t.payment ? " · " + t.payment : "")), h("b", {
+  }, labelOf(t), h("small", null, t.category)), h("b", {
     className: t.type
   }, t.type === "expense" ? "" : t.type === "income" ? "+" : "⇢", fmtN(t.amount)))))) : h("div", {
     className: "dgr-none"
@@ -4189,7 +4190,7 @@ function Ledger({
         }
       }, c.emoji), /*#__PURE__*/React.createElement("span", {
         className: "di-name"
-      }, labelOf(t), /*#__PURE__*/React.createElement("small", null, t.category, t.payment ? ` · ${t.payment}` : "", isSpend(t) && isBig(t) ? " · 큰 지출" : "")), /*#__PURE__*/React.createElement("span", {
+      }, labelOf(t), /*#__PURE__*/React.createElement("small", null, t.category, isSpend(t) && isBig(t) ? " · 큰 지출" : "")), /*#__PURE__*/React.createElement("span", {
         className: "di-amt " + t.type + (isXfer(t) ? " xfer" : "")
       }, TYPE_SIGN[t.type], fmtN(t.amount)));
     })));
@@ -4251,7 +4252,7 @@ function EditSheet({
     className: f.name ? "ok" : "q"
   }, h("i", null), f.name ? txn.title : "가게 이름 못 찾음"), h("div", {
     className: f.date ? "ok" : "q"
-  }, h("i", null), f.date ? "날짜 찾음" : "날짜는 오늘로"), h("div", {
+  }, h("i", null), f.date ? "날짜 찾음" : "날짜는 오늘로"), false && h("div", {
     className: "wait"
   }, h("i", null), "결제는 아래에서 골라요"), h("small", null, "주황 칸만 확인해 주세요."))), h("div", {
     className: "dge-plate"
@@ -4286,7 +4287,7 @@ function EditSheet({
     "aria-label": "이름",
     onChange: e => setTitle(e.target.value),
     placeholder: "예: 만세국수"
-  })), h("div", {
+  })), false && h("div", {
     className: "dge-row"
   }, h("span", null, "결제"), h("i"), h("div", {
     className: "dge-seg"
@@ -5309,7 +5310,7 @@ function MonthStatement({
     className: "ff-bigs"
   }, bigs.map(t => /*#__PURE__*/React.createElement("div", {
     key: t.id
-  }, /*#__PURE__*/React.createElement("span", null, md(t.date), " ", catInfo(t.category).emoji, " ", labelOf(t), t.payment === "신용카드" ? " 💳" : ""), /*#__PURE__*/React.createElement("em", null, fmtN(t.amount)))))), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("span", null, md(t.date), " ", catInfo(t.category).emoji, " ", labelOf(t)), /*#__PURE__*/React.createElement("em", null, fmtN(t.amount)))))), /*#__PURE__*/React.createElement("div", {
     className: "ff-hr"
   }, "지출 내역"), /*#__PURE__*/React.createElement(CatTable, {
     spend: spend
@@ -5739,7 +5740,7 @@ function BatchSheet({
   }, (r.type === "income" ? incomeCats : cats).map(c => /*#__PURE__*/React.createElement("option", {
     key: c.name,
     value: c.name
-  }, c.emoji, " ", c.name))), r.type === "expense" && /*#__PURE__*/React.createElement("button", {
+  }, c.emoji, " ", c.name))), false && r.type === "expense" && /*#__PURE__*/React.createElement("button", {
     className: "bt-card" + (r.payment === "신용카드" ? " on" : ""),
     onClick: () => set(r.key, {
       payment: r.payment === "신용카드" ? "내 돈" : "신용카드"
@@ -6189,15 +6190,38 @@ function dgNear(name, titles) {
   }
   return best || name;
 }
+// 1.12 종이 영수증 보강: '원'이 '%'로 읽힘, 기울어 '합계'가 깨짐 → 영수증다운 글이면 여러 번 나온 금액(없으면 가장 큰 금액)
+const dgMoneyFix = t => String(t || "").replace(/(\d[\d,]{2,})\s*%/g, (m, n) => Number(n.replace(/,/g, "")) >= 100 ? n + "원" : m);
+const dgRcptLike = t => (String(t || "").match(/영수증|매출|전표|사업자|승인\s*번호|카드\s*번호|가맹점|부가세|과세|전화\s*번호|TEL|발행|정산|매입|합\s*계/gi) || []).length >= 2;
+function dgRcptGuessAmt(t) {
+  const cnt = {};
+  for (const ln of String(t || "").split(/\n/)) {
+    if (/번호|전화|TEL|사업자|승인|카드|부가|과세|면세|할인|포인트|잔액|거스름|받은|누적|시간/i.test(ln)) continue;
+    for (const m of ln.matchAll(/(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원/g)) {
+      const n = Number(m[1].replace(/,/g, ""));
+      if (n >= 100 && n <= 9999999) cnt[n] = (cnt[n] || 0) + 1;
+    }
+  }
+  const ks = Object.keys(cnt).map(Number);
+  if (!ks.length) return 0;
+  ks.sort((a, b) => cnt[b] - cnt[a] || b - a);
+  return ks[0];
+}
 function dgRcptLine(t, t2, base, titles) {
-  const amount = dgRcptTotal(t) || dgRcptTotal(t2) || 0;
-  if (!amount) return null;
+  t = dgMoneyFix(t);
+  t2 = dgMoneyFix(t2);
   const all = t + "\n" + (t2 || "");
+  const amount = dgRcptTotal(t) || dgRcptTotal(t2) || (dgRcptLike(all) ? dgRcptGuessAmt(all) : 0);
+  if (!amount) return null;
   let date = null;
-  const dm = all.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);
+  // 2026-12-03 · 26/12/03 · 26.12.03 · 12/03 11:13(연도 없으면 올해, 미래면 작년)
+  const dm = all.match(/(?:^|[^\d])((?:20)?\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})(?!\d)/) || all.match(/(?:^|[^\d.,])()(\d{1,2})\s*[.\/월]\s*(\d{1,2})\s*일?\s+\d{1,2}:\d{2}/);
   if (dm) {
-    const d = `${dm[1]}-${String(dm[2]).padStart(2, "0")}-${String(dm[3]).padStart(2, "0")}`;
-    if (d <= base && d >= addDays(base, -400)) date = d;
+    let y = dm[1] ? Number(dm[1].length === 2 ? "20" + dm[1] : dm[1]) : Number(base.slice(0, 4));
+    let d = `${y}-${String(dm[2]).padStart(2, "0")}-${String(dm[3]).padStart(2, "0")}`;
+    if (!dm[1] && d > base) d = `${y - 1}-${d.slice(5)}`;
+    const mo = Number(dm[2]), dd = Number(dm[3]);
+    if (mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 && d <= base && d >= addDays(base, -400)) date = d;
   }
   let store = "";
   for (const raw of String(t).split(/\n/).slice(0, 8)) {
@@ -6206,6 +6230,10 @@ function dgRcptLine(t, t2, base, titles) {
     store = ln;
     break;
   }
+  // '가맹점명:○○'·'상호:○○'처럼 이름 칸이 있으면 그 값, 주차 영수증은 '주차'
+  const lab = all.match(/(?:가맹점|상호|매장|점포|주차장)\s*(?:명|명칭|이름)?\s*[:;：]\s*([^\n]+)/);
+  if (lab && dgCleanName(lab[1])) store = dgCleanName(lab[1]);
+  if (/주차\s*(요금|시간|장|권)/.test(all)) store = "주차";
   let w = store.replace(/\(주\)|주식회사/g, " ").split(" ").filter(Boolean);
   if (w.length > 1 && /점$/.test(w[w.length - 1])) w.pop();
   store = dgNear(dgCleanName(w.join(" ")).slice(0, 20), titles);
@@ -7041,7 +7069,7 @@ function RegisterEntry({
   }, !IS_TOSS && step !== "printing" && /*#__PURE__*/React.createElement("button", {
     className: "pk white back",
     onClick: goBack
-  }, "← 이전"), step === "category" && /*#__PURE__*/React.createElement(React.Fragment, null, type === "expense" && combos.length > 0 && /*#__PURE__*/React.createElement("div", {
+  }, "← 이전"), step === "category" && /*#__PURE__*/React.createElement(React.Fragment, null, false && type === "expense" && combos.length > 0 && /*#__PURE__*/React.createElement("div", {
     className: "combo-strip"
   }, /*#__PURE__*/React.createElement("div", {
     className: "combo-hint"
@@ -7074,7 +7102,7 @@ function RegisterEntry({
     className: "cf-amt"
   }, TYPE_SIGN[type], Number(amount).toLocaleString("ko-KR"))), /*#__PURE__*/React.createElement("div", {
     className: "cf-pay"
-  }, PAYMENTS.map(pm => /*#__PURE__*/React.createElement("button", {
+  }, false && PAYMENTS.map(pm => /*#__PURE__*/React.createElement("button", {
     key: pm,
     className: "cf-pbtn" + (payment === pm ? " on" : ""),
     onClick: () => {
