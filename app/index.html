@@ -361,6 +361,7 @@ const ShoppingBag = __mkIcon("<path d=\"M16 10a4 4 0 0 1-8 0\" /> <path d=\"M3.1
 const HeartPulse = __mkIcon("<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" /> <path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\" />");
 const BookOpen = __mkIcon("<path d=\"M12 5v16\" /> <path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\" />");
 const Plane = __mkIcon("<path d=\"M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z\" />");
+const Pill = __mkIcon("<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z\" /> <path d=\"m8.5 8.5 7 7\" />");
 const Pin = __mkIcon("<path d=\"M12 17v5\" /> <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" />");
 const Gift = __mkIcon("<path d=\"M12 7v14\" /> <path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\" /> <path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\" /> <rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\" />");
 const MoreHorizontal = __mkIcon("<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />");
@@ -479,49 +480,65 @@ const EXPENSE_CATEGORIES = [{
   color: "#C9764F",
   Icon: Utensils,
   emoji: "🍚",
-  kind: "need"
+  kind: "need",
+  hint: "밥·장보기·배달"
 }, {
   name: "카페·간식",
   color: "#B48A5A",
   Icon: Coffee,
   emoji: "☕",
-  kind: "want"
+  kind: "want",
+  hint: "커피·빵·디저트"
 }, {
   name: "교통·차량",
   color: "#5B8A9A",
   Icon: Car,
   emoji: "🚗",
-  kind: "need"
+  kind: "need",
+  hint: "버스·택시·주유"
 }, {
   name: "생활·쇼핑",
   color: "#C9587A",
   Icon: ShoppingBag,
   emoji: "🛍️",
-  kind: "want"
+  kind: "want",
+  hint: "마트·옷·생필품"
 }, {
   name: "건강·운동",
   color: "#4E8F7C",
   Icon: HeartPulse,
   emoji: "💪",
-  kind: "need"
+  kind: "need",
+  hint: "헬스·요가·운동"
+}, {
+  // 1.11.5 사용자: 병원비는 운동과 따로 보고 싶다
+  name: "의료",
+  color: "#4F7FB8",
+  Icon: Pill,
+  emoji: "🏥",
+  kind: "need",
+  hint: "병원·약국"
 }, {
   name: "배움·일",
   color: "#5C6F9A",
   Icon: Briefcase,
   emoji: "📚",
-  kind: "grow"
+  kind: "grow",
+  hint: "책·강의·업무"
 }, {
   name: "문화·여행",
   color: "#8A5FA0",
   Icon: Plane,
   emoji: "🎬",
-  kind: "want"
+  kind: "want",
+  hint: "영화·공연·여행"
 }, {
   name: "경조사·모임",
   color: "#D0A23C",
   Icon: Gift,
   emoji: "🎁",
-  kind: "need"
+  kind: "need",
+  hint: "결혼·장례·회비"
 }, {
   name: "고정비",
   color: "#7A7166",
@@ -647,6 +664,8 @@ const PAYMENT_DETAILS = {};
 const DETAIL_EMOJI = {};
 const INSTALLMENTS = [];
 
+// 1.11.5 의료: 병원·약국 이름
+const DG_MED_RE = /약국|병원|의원|치과|한의원|피부과|안과|내과|외과|소아과|이비인후과|산부인과|비뇨|정형|신경과|정신과|재활|클리닉|메디컬|검진|처방|의료/;
 /* 예전 기록(8월 등)을 새 분류로 옮기는 변환표 */
 const CATEGORY_MIGRATION = {
   "카페/간식": "카페·간식",
@@ -657,6 +676,9 @@ const CATEGORY_MIGRATION = {
   "쇼핑": "생활·쇼핑",
   "운동": "건강·운동",
   "건강": "건강·운동",
+  "병원": "의료",
+  "의료비": "의료",
+  "병원·약국": "의료",
   "문화/여가": "문화·여행",
   "문화·여가": "문화·여행",
   "여행": "문화·여행",
@@ -722,6 +744,8 @@ function normalizeTxn(t) {
     const isWork = /(통증|세미나|강의|강좌|교육|수업|학점|자격|연수|학회|책|도서|스터디|코스)/.test(k) || Number(t.amount) >= 100000;
     category = isWork ? "배움·일" : "문화·여행";
   }
+  // 1.11.5 전에 '건강·운동'으로 적은 병원·약국은 '의료'로(그 뒤에 일부러 고른 건 그대로)
+  if (category === "건강·운동" && DG_MED_RE.test(t.title || "") && String(t.createdAt || "") < "2026-12-06") category = "의료";
   // 카드대금은 지출이 아니라 이체로 분리 (이중계상 방지)
   const ttl = (t.title || "").trim();
   if (ttl.includes("카드대금") || (t.memo || "").includes("카드대금") || /^(신용)?카드(값|대금|결제|비)?$/.test(ttl) || ttl.includes("카드값")) category = "카드대금";
@@ -5403,7 +5427,7 @@ function MonthStatement({
 
 /* ----------------------------- 몰아쓰기: 텍스트 → 기록 ----------------------------- */
 
-const GUESS_RULES = [[/커피|카페|스벅|스타벅스|빽다방|컴포즈|메가|투썸|이디야|폴바셋|할리스|공차|빙수|베이커리|제과|디저트|아이스크림|마카롱/, "카페·간식"], [/주유|주차|택시|버스|지하철|하이패스|톨게이트|KTX|SRT|코레일|티머니|카카오T/i, "교통·차량"], [/약국|병원|의원|헬스|클라이밍|볼더|필라테스|요가|운동/, "건강·운동"], [/영화|메가박스|CGV|롯데시네마|공연|전시|여행|숙박|호텔|에어비앤비|항공|입장/i, "문화·여행"], [/보험|관리비|통신|가스|전기|수도|이자|구독|넷플릭스|유튜브|애플|핸드폰|네이버플러스/, "고정비"], [/생일|축의|조의|선물|경조|회비/, "경조사·모임"], [/식당|국수|밥|치킨|피자|버거|김밥|분식|한솥|맘스터치|감자탕|짜장|족발|고기|횟집|초밥|우동|라면|떡볶이|순대|국밥|삼겹|칼국수|냉면|밀면|곱창|점심|저녁|아침|뒤풀이|편의점|GS25|CU|cu |세븐일레븐|이마트24|미니스톱/, "식비"], [/다이소|마트|쿠팡|올리브영|무신사|유니클로|당근|이케아|모던하우스|네이버쇼핑|11번가|지마켓/, "생활·쇼핑"]];
+const GUESS_RULES = [[/커피|카페|스벅|스타벅스|빽다방|컴포즈|메가|투썸|이디야|폴바셋|할리스|공차|빙수|베이커리|제과|디저트|아이스크림|마카롱/, "카페·간식"], [/주유|주차|택시|버스|지하철|하이패스|톨게이트|KTX|SRT|코레일|티머니|카카오T/i, "교통·차량"], [DG_MED_RE, "의료"], [/헬스|클라이밍|볼더|필라테스|요가|운동|피티|수영장|골프/, "건강·운동"], [/영화|메가박스|CGV|롯데시네마|공연|전시|여행|숙박|호텔|에어비앤비|항공|입장/i, "문화·여행"], [/보험|관리비|통신|가스|전기|수도|이자|구독|넷플릭스|유튜브|애플|핸드폰|네이버플러스/, "고정비"], [/생일|축의|축의금|조의|조의금|부의|부조|장례|장례식|결혼식|돌잔치|선물|경조|회비/, "경조사·모임"], [/식당|국수|밥|치킨|피자|버거|김밥|분식|한솥|맘스터치|감자탕|짜장|족발|고기|횟집|초밥|우동|라면|떡볶이|순대|국밥|삼겹|칼국수|냉면|밀면|곱창|점심|저녁|아침|뒤풀이|편의점|GS25|CU|cu |세븐일레븐|이마트24|미니스톱/, "식비"], [/다이소|마트|쿠팡|올리브영|무신사|유니클로|당근|이케아|모던하우스|네이버쇼핑|11번가|지마켓/, "생활·쇼핑"]];
 const guessCategory = (name, home) => {
   const first = (name || "").trim().split(/[\s_,(·]+/)[0];
   if (first && home[first]) return home[first];
@@ -9149,6 +9173,17 @@ function Style() {
       .app-root .dgph-shots img{width:52px;height:70px;object-fit:cover;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.25);flex:none;}
       .app-root .dgph-hide{display:none!important;}
       @media (prefers-reduced-motion:reduce){ .app-root .dgph-scan,.app-root .dgph-rd > div.now i{animation:none;} }
+      /* ===== 1.11.5 분류 칸 = 이모지 스티커(네모 칸 없이 큰 이모지 + 흰 테두리, 살짝 기울임) + 땡그랑 픽셀 글씨 ===== */
+      .app-root .tile-grid .tile-btn{background:transparent!important;border:none!important;box-shadow:none!important;}
+      .app-root .tile-grid .tile-btn::before,.app-root .tile-grid .tile-btn::after{display:none!important;}
+      .app-root .tile-grid .tile-emoji{font-size:40px!important;line-height:1!important;margin-bottom:6px;transition:transform .08s;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 0 rgba(42,40,38,.35));}
+      .app-root .tile-grid .tile-btn:nth-child(odd) .tile-emoji{transform:rotate(-6deg);}
+      .app-root .tile-grid .tile-btn:nth-child(even) .tile-emoji{transform:rotate(5deg);}
+      .app-root .tile-grid .tile-btn:active .tile-emoji{transform:scale(.9);}
+      .app-root .tile-grid .tile-label{font-family:"DgPix",var(--ui)!important;font-weight:700!important;letter-spacing:-.02em;}
+      .app-root .tile-grid .tile-hint{font-family:"DgPix",var(--ui)!important;font-size:10.5px!important;opacity:.85;}
+      @container dgcs (max-height:600px){ .app-root .tile-grid .tile-emoji{font-size:30px!important;margin-bottom:3px;} }
+      .app-root .dge-cats button,.app-root .dgvo-pc button,.app-root .dgvo-pq{font-family:"DgPix",var(--ui)!important;}
 
 `);
 }
