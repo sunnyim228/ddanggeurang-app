@@ -3724,6 +3724,91 @@ function DgCard({
   }, "닫기")));
 }
 
+/* 1.12.1 결산 월간 분석: 지난달과 달라진 것 · 자주 간 곳 · 요일마다 */
+function dgMonthDeep(all, s) {
+  const today = todayStr();
+  const past = s.days.filter(d => !d.future);
+  if (!past.length) return null;
+  const a = past[0].key,
+    b = past[past.length - 1].key;
+  const cur = all.filter(t => isSpend(t) && t.date >= a && t.date <= b);
+  if (!cur.length) return null;
+  const pym = shiftYm(ymOf(a), -1);
+  const pb = `${pym}-${String(Math.min(Number(b.slice(8, 10)), lastDayOf(pym))).padStart(2, "0")}`;
+  const prev = all.filter(t => isSpend(t) && t.date >= pym + "-01" && t.date <= pb);
+  const agg = l => {
+    const m = {};
+    for (const t of l) {
+      const g = m[t.category] || (m[t.category] = [0, 0]);
+      g[0] += Number(t.amount);
+      g[1]++;
+    }
+    return m;
+  };
+  let change = null;
+  if (prev.length) {
+    const cm = agg(cur),
+      pm = agg(prev);
+    change = [...new Set([...Object.keys(cm), ...Object.keys(pm)])].map(k => {
+      const c = cm[k] || [0, 0],
+        p = pm[k] || [0, 0];
+      return {
+        cat: k,
+        diff: c[0] - p[0],
+        n0: p[1],
+        n1: c[1]
+      };
+    }).filter(x => Math.abs(x.diff) >= 1000).sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff)).slice(0, 3);
+  }
+  // 자주 간 곳: 같은 이름 2번 이상
+  const nm = {};
+  for (const t of cur) {
+    const n = labelOf(t);
+    if (!n || n === t.category) continue;
+    const k = n.trim().replace(/\s+/g, " ");
+    const g = nm[k] || (nm[k] = {
+      name: k,
+      n: 0,
+      amt: 0,
+      cats: {}
+    });
+    g.n++;
+    g.amt += Number(t.amount);
+    g.cats[t.category] = (g.cats[t.category] || 0) + 1;
+  }
+  const often = Object.values(nm).filter(g => g.n >= 2).sort((x, y) => y.n - x.n || y.amt - x.amt).slice(0, 3).map(g => ({
+    ...g,
+    cat: Object.entries(g.cats).sort((x, y) => y[1] - x[1])[0][0]
+  }));
+  // 요일마다 하루 평균 (큰 지출 빼고), 2주 넘게 지났을 때만
+  let wd = null;
+  if (past.length >= 14) {
+    const sum = [0, 0, 0, 0, 0, 0, 0],
+      cnt = [0, 0, 0, 0, 0, 0, 0];
+    for (const d of past) {
+      const i = (new Date(d.key + "T00:00:00").getDay() + 6) % 7;
+      cnt[i]++;
+      sum[i] += sumAmt(cur.filter(t => t.date === d.key && !isBig(t)));
+    }
+    const avg = sum.map((v, i) => cnt[i] ? Math.round(v / cnt[i]) : 0);
+    const all7 = Math.round(sum.reduce((x, y) => x + y, 0) / past.length);
+    const hi = avg.indexOf(Math.max(...avg)),
+      lo = avg.indexOf(Math.min(...avg));
+    if (all7 > 0) wd = {
+      avg,
+      hi,
+      lo,
+      ratio: Math.round(avg[hi] / all7 * 10) / 10
+    };
+  }
+  if (!(change && change.length) && !often.length && !wd) return null;
+  return {
+    change,
+    often,
+    wd,
+    pm: Number(pym.slice(5, 7))
+  };
+}
 function ReportSummary({
   all,
   kind,
@@ -4197,6 +4282,41 @@ function ReportSummary({
       className: "dgy-tape"
     }, tape));
   }
+  const deep = simple && kind === "stats" ? dgMonthDeep(all, s0) : null;
+  const anaEl = deep && h(React.Fragment, null, deep.change && deep.change.length > 0 && [secH(`${deep.pm}월과 달라진 것`, "같은 날까지 · 횟수"), h("div", {
+    key: "ch",
+    className: "dgy-ana"
+  }, deep.change.map((x, i) => h("button", {
+    key: x.cat,
+    className: "dgy-an-r",
+    onClick: () => pickCat(x.cat)
+  }, stEl(catInfo(x.cat).emoji, i), h("span", null, x.cat), h("i"), h("b", {
+    className: x.diff > 0 ? "up" : "dn"
+  }, (x.diff > 0 ? "+" : "−") + man(Math.abs(x.diff)), x.diff > 0 ? " ▲" : " ▼"), h("small", null, `${x.n0}→${x.n1}번`))))], deep.often.length > 0 && [secH("자주 간 곳"), h("div", {
+    key: "of",
+    className: "dgy-ana"
+  }, deep.often.map((g, i) => h("button", {
+    key: g.name,
+    className: "dgy-an-r",
+    onClick: () => {
+      setMore(true);
+      setQ(g.name);
+    }
+  }, stEl(catInfo(g.cat).emoji, i), h("span", null, g.name), h("i"), h("b", null, g.n, "번"), h("small", null, man(g.amt)))))], deep.wd && [secH("요일마다", "하루 평균 · 큰 지출 빼고"), h("div", {
+    key: "wd",
+    className: "dgy-ana"
+  }, h("div", {
+    className: "dgy-wd"
+  }, deep.wd.avg.map((v, i) => h("div", {
+    key: i,
+    className: i === deep.wd.hi ? "hi" : ""
+  }, h("small", null, v ? man(v) : ""), h("i", {
+    style: {
+      height: Math.max(2, v / Math.max(1, deep.wd.avg[deep.wd.hi]) * 52) + "px"
+    }
+  }), "월화수목금토일"[i]))), h("p", {
+    className: "dgy-an-note"
+  }, `${"월화수목금토일"[deep.wd.hi]}요일이 평소의 ${deep.wd.ratio}배 · ${"월화수목금토일"[deep.wd.lo]}요일이 가장 덜`))]);
   const fold = simple && !more;
   const shareBtn = kind !== "diary" && !selDay && !selCat && spP.length > 0 && h("button", {
     className: "dgy-share",
@@ -4338,7 +4458,7 @@ function ReportSummary({
   }, kw ? "찾는 기록이 없어요" : "이 기간엔 기록이 없어요"), shown.length > lim && h("button", {
     className: "dgr-more-l",
     onClick: () => setLimit(lim < 40 ? 40 : lim + 40)
-  }, lim < 40 ? `전체 ${shown.length}건 보기` : `더 보기 (${shown.length - lim}건 남음)`)), shareBtn, cardEl, kind === "stats" && off > 0 && onReceipt && periodTx.length > 0 && h("button", {
+  }, lim < 40 ? `전체 ${shown.length}건 보기` : `더 보기 (${shown.length - lim}건 남음)`)), anaEl, shareBtn, cardEl, kind === "stats" && off > 0 && onReceipt && periodTx.length > 0 && h("button", {
     className: "dgr-fixed",
     onClick: () => onReceipt(ymOf(from))
   }, "🧾 이 달 영수증 보기 ›"), kind === "stats" && onOpenFixed && h("button", {
@@ -9960,6 +10080,34 @@ function Style() {
       .app-root .dgy-share:active{transform:translateY(3px);box-shadow:0 1px 0 #2a2826;}
       .app-root .dgy-share small{display:block;font:500 11.5px var(--ui);color:#5a5240;margin-top:2px;}
       .app-root .dgy-share .dgy-st{font-size:24px;}
+      .app-root .dgy-ana{background:#fffdf6;border-radius:6px;padding:4px 12px;box-shadow:0 1px 0 rgba(0,0,0,.08);}
+      .app-root .dgy-an-r{display:flex;align-items:center;gap:8px;width:100%;border:none;background:none;padding:8px 0;border-bottom:2px dotted #e3d9c4;font:700 13.5px "DgPix",var(--ui);color:#2a2826;text-align:left;}
+      .app-root .dgy-an-r:last-child{border-bottom:none;}
+      .app-root .dgy-an-r .dgy-st{font-size:19px;}
+      .app-root .dgy-an-r > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%;}
+      .app-root .dgy-an-r i{flex:1;}
+      .app-root .dgy-an-r b{font:700 13.5px "DgPix",var(--ui);white-space:nowrap;}
+      .app-root .dgy-an-r b.up{color:#c0392b;}.app-root .dgy-an-r b.dn{color:#2f8a4e;}
+      .app-root .dgy-an-r small{font:700 11px "DgPix",var(--ui);color:#8a8170;min-width:44px;text-align:right;white-space:nowrap;}
+      .app-root .dgy-wd{display:flex;gap:5px;align-items:flex-end;height:96px;padding-top:8px;}
+      .app-root .dgy-wd div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font:700 11px "DgPix",var(--ui);color:#6f6a5c;}
+      .app-root .dgy-wd small{font:700 9.5px "DgPix",var(--ui);color:#8a8170;min-height:12px;}
+      .app-root .dgy-wd i{display:block;width:62%;margin:2px 0 4px;background:#b7c19f;border:2px solid #2a2826;border-bottom:none;border-radius:2px 2px 0 0;}
+      .app-root .dgy-wd .hi i{background:#e0892f;}.app-root .dgy-wd .hi{color:#2a2826;}
+      .app-root .dgy-an-note{margin:2px 0 8px;font:700 12px "DgPix",var(--ui);color:#2a2826;}
+      /* ===== 1.12.1 윗판 키를 크게: 말로 적기·사진·결산이 잘 보이게 (사용자: 칩이 잘 안 보임) ===== */
+      .app-root .vfd-bar .dgv-top{height:36px!important;margin:0 0 7px!important;}
+      .app-root .vfd-bar .dgv-top > b{display:none!important;}
+      .app-root .vfd-bar .dgv-keys{display:flex!important;gap:7px!important;width:100%!important;margin:0!important;}
+      .app-root .vfd-bar .dgv-key{flex:1 1 0!important;width:auto!important;height:32px!important;margin:0!important;padding:0 6px!important;border:none!important;border-radius:7px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;font:700 14px "DgPix",var(--ui)!important;white-space:nowrap!important;}
+      .app-root .vfd-bar .dgv-key svg{width:17px!important;height:17px!important;flex:none;}
+      .app-root .vfd-bar .dgv-mic{background:linear-gradient(#ffd864,#f0c132)!important;color:#2a2826!important;box-shadow:0 3px 0 #b88d12,0 4px 0 #000!important;}
+      .app-root .vfd-bar .dgv-mic.on{background:linear-gradient(#4a4741,#34322e)!important;color:#f2e9d4!important;box-shadow:0 3px 0 #1a1917,0 4px 0 #000!important;}
+      .app-root .vfd-bar .dgv-cam{background:linear-gradient(#ffffff,#e9e3d6)!important;color:#2a2826!important;box-shadow:0 3px 0 #a99f8c,0 4px 0 #000!important;}
+      .app-root .vfd-bar .dgv-rk{background:linear-gradient(#45423c,#2f2d29)!important;color:#f2c94c!important;box-shadow:0 3px 0 #161513,0 4px 0 #000!important;}
+      .app-root .vfd-bar .dgv-key:active{transform:translateY(3px);box-shadow:0 1px 0 #000!important;}
+      @container dgcs (max-height:716px){ .app-root .vfd-bar .dgv-top{height:30px!important;margin-bottom:5px!important;} .app-root .vfd-bar .dgv-key{height:27px!important;font-size:13px!important;} }
+      @container dgcs (max-height:600px){ .app-root .vfd-bar .dgv-top{height:24px!important;margin-bottom:3px!important;} .app-root .vfd-bar .dgv-key{height:22px!important;font-size:12px!important;box-shadow:0 2px 0 #000!important;} .app-root .vfd-bar .dgv-key svg{width:14px!important;height:14px!important;} }
       .app-root .dgcd-bg{position:fixed;inset:0;z-index:300;background:rgba(20,19,17,.72);display:flex;align-items:center;justify-content:center;padding:16px;}
       .app-root .dgk{width:min(320px,100%);display:flex;flex-direction:column;align-items:center;gap:8px;}
       .app-root .dgcd-cv{width:100%;height:auto;max-height:62vh;object-fit:contain;border-radius:6px;box-shadow:0 6px 0 rgba(0,0,0,.35);}
