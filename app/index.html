@@ -2045,8 +2045,8 @@ function DdaenggeurangApple() {
   const unsortedList = useMemo(() => transactions.filter(t => t.category === "미분류"), [transactions]);
   // 업데이트 뒤 처음 열 때 한 번만 '새로워진 점' (기존 사용자만)
   DG_MUTE = settings.includes("mute");
-  const whatsNew = transactions.length > 0 && !settings.includes("new:1.13");
-  const doneNew = () => setSettings([...settings.filter(x => !String(x).startsWith("new:")), "new:1.13"]);
+  const whatsNew = transactions.length > 0 && !settings.includes("new:1.14");
+  const doneNew = () => setSettings([...settings.filter(x => !String(x).startsWith("new:")), "new:1.14"]);
   // 어제의 영수증: 아침 8시 이후 처음 열 때 하루 한 번 (rcpt:<오늘 날짜>, 지난 날짜 표시는 지운다)
   const rcptKey = "rcpt:" + todayStr();
   const showRcpt = tab === "home" && !whatsNew && !window.__dgNoRcpt && transactions.length > 0 && new Date().getHours() >= 8 && !settings.includes(rcptKey);
@@ -2860,9 +2860,9 @@ function WhatsNew({
     "aria-label": "새로워진 점"
   }, /*#__PURE__*/React.createElement("div", {
     className: "dgn-t"
-  }, /*#__PURE__*/React.createElement("i", null), "새로워졌어요"), /*#__PURE__*/React.createElement("p", null, "🧾 계산대와 결산이 새로워졌어요. 위 영수증은 진짜 영수증처럼, 결산은 한 문장과 메모 세 줄로 이번 주·이번 달을 보여 줘요."), /*#__PURE__*/React.createElement("p", {
+  }, /*#__PURE__*/React.createElement("i", null), "새로워졌어요"), /*#__PURE__*/React.createElement("p", null, "🪙 결산 월간에서 '들어온 돈'·'모은 돈' 칸을 누르면 그 달 기록이 펼쳐지고, 바로 고칠 수 있어요."), /*#__PURE__*/React.createElement("p", {
     className: "dgn-s"
-  }, "맨 아래 '카드 만들기'로 하루씩 쌓이는 움직이는 카드를 저장하거나 친구에게 보낼 수 있어요. 🏥 의료 칸도 생겼어요."), /*#__PURE__*/React.createElement("div", {
+  }, "카드는 움직이는 GIF와 멈춘 사진 중에 골라 저장해요. 결산 맨 아래 땡그랑 키를 누르면 바로 계산대로 돌아가요."), /*#__PURE__*/React.createElement("div", {
     className: "dgn-b"
   }, /*#__PURE__*/React.createElement("button", {
     className: "dgn-close",
@@ -3494,8 +3494,8 @@ function dgCardDraw(x, D, n, S) {
       ey = sm ? Y + ch - 13 : Y + ch / 2 + (D.kind === "week" ? 0 : -1);
     if (on && c.cat) em(catInfo(c.cat).emoji, ex, ey, i === n - 1 && !done ? sz + 4 : sz, i % 2 ? .12 : -.12);else if (on && c.zero) em("🌱", ex, ey, sm ? 14 : 20, 0);
   });
-  // 방금 적힌 내역
-  let ly = gy + rows * ch + 8;
+  // 1.14: 내역 줄 없이 아래는 분류 칸
+  let ly = gy + rows * ch + 10;
   x.strokeStyle = "#cdbd9f";
   x.setLineDash([2, 3]);
   x.lineWidth = 1;
@@ -3504,7 +3504,6 @@ function dgCardDraw(x, D, n, S) {
   x.lineTo(W - 30, ly);
   x.stroke();
   x.setLineDash([]);
-  const barY = H - 140;
   if (D.kind === "year") {
     const tops = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 6);
     const mx2 = Math.max(1, ...tops.map(t => t[1]));
@@ -3524,37 +3523,24 @@ function dgCardDraw(x, D, n, S) {
       x.fillText(man(v), W - 34, Y);
     });
   } else {
-    const room = Math.max(1, Math.min(10, Math.floor((barY - 22 - ly) / 20)));
-    const items = shown.flatMap(c => c.items.map(t => [c, t])).slice(-room);
-    items.forEach(([c, t], i) => {
-      const Y = ly + 18 + i * 20;
-      x.globalAlpha = .45 + .55 * (i + 1) / items.length;
-      em(catInfo(t.category).emoji, 42, Y, 13, 0);
+    const tops = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const tot = Math.max(1, Object.values(cats).reduce((p, q) => p + q, 0));
+    const cwid = (W - 60) / 3;
+    tops.forEach(([k, v], i) => {
+      const X = 30 + i * cwid + cwid / 2,
+        Y = ly + 40;
+      em(catInfo(k).emoji, X, Y, 30, i % 2 ? .12 : -.12);
       x.fillStyle = "#2a2826";
+      x.textAlign = "center";
       x.font = P(12);
-      x.textAlign = "left";
-      let nm = labelOf(t);
-      if (nm.length > 11) nm = nm.slice(0, 11) + "…";
-      x.fillText((D.kind === "week" ? c.lab + " " : md(t.date) + "  ") + nm, 56, Y);
-      x.textAlign = "right";
-      x.fillText(fmtN(t.amount), W - 34, Y);
-      x.globalAlpha = 1;
+      x.fillText(k, X, Y + 32);
+      x.font = P(17);
+      x.fillText(man(v), X, Y + 54);
+      x.fillStyle = "#8a8170";
+      x.font = P(11);
+      x.fillText(Math.round(v / tot * 100) + "%", X, Y + 72);
     });
   }
-  // 많이 쓴 곳 3
-  const top3 = D.kind === "year" ? [] : Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const mx = Math.max(1, ...top3.map(t => t[1]));
-  top3.forEach(([k, v], i) => {
-    const Y = barY + 16 + i * 24;
-    em(catInfo(k).emoji, 42, Y, 15, i % 2 ? .1 : -.1);
-    x.fillStyle = "#e3d9c4";
-    x.fillRect(58, Y - 5, 190, 10);
-    x.fillStyle = "#2a2826";
-    x.fillRect(58, Y - 5, 190 * v / mx, 10);
-    x.font = P(12);
-    x.textAlign = "right";
-    x.fillText(man(v), W - 34, Y);
-  });
   x.fillStyle = "#6f6a5c";
   x.textAlign = "center";
   x.font = P(12);
@@ -3577,6 +3563,28 @@ function DgCard({
   const [gif, setGif] = useState(null); // Uint8Array
   const [msg, setMsg] = useState("카드를 만드는 중…");
   const [busy, setBusy] = useState(false);
+  const [moving, setMoving] = useState(() => {
+    try {
+      return localStorage.getItem("dg-card-still") !== "1";
+    } catch (e) {
+      return true;
+    }
+  });
+  const [gifUrl, setGifUrl] = useState(null);
+  const pickMoving = v => {
+    setMoving(v);
+    try {
+      localStorage.setItem("dg-card-still", v ? "0" : "1");
+    } catch (e) {}
+  };
+  useEffect(() => {
+    if (!gif) return;
+    const u = URL.createObjectURL(new Blob([gif], {
+      type: "image/gif"
+    }));
+    setGifUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [gif]);
   const D = useMemo(() => dgCardData(all, kind, off, s), [all, kind, off, s]);
   const S = 1.5;
   useEffect(() => {
@@ -3638,19 +3646,20 @@ function DgCard({
     try {
       if (IS_TOSS && window.__AIT && window.__AIT.canSaveFile()) {
         try {
-          if (!gif) throw 0;
+          if (!gif || !moving) throw 0;
           await window.__AIT.saveFile(dgB64(gif), name + ".gif", "image/gif");
         } catch (e) {
           await window.__AIT.saveFile(png(), name + ".png", "image/png");
         }
         setMsg("저장했어요");
       } else {
-        const blob = gif ? new Blob([gif], {
+        const useGif = gif && moving;
+        const blob = useGif ? new Blob([gif], {
           type: "image/gif"
         }) : await new Promise(r => ref.current.toBlob(r, "image/png"));
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = name + (gif ? ".gif" : ".png");
+        a.download = name + (useGif ? ".gif" : ".png");
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -3676,7 +3685,7 @@ function DgCard({
         } catch (e) {}
         await window.__AIT.share(text + (link ? "\n" + link : "\n토스에서 '땡그랑 한 푼'을 검색해 보세요"));
       } else if (navigator.share) {
-        const file = gif ? new File([gif], name + ".gif", {
+        const file = gif && moving ? new File([gif], name + ".gif", {
           type: "image/gif"
         }) : null;
         if (file && navigator.canShare && navigator.canShare({
@@ -3701,14 +3710,29 @@ function DgCard({
     }
   }, h("div", {
     className: "dgk"
+  }, h("div", {
+    className: "dgcd-view"
   }, h("canvas", {
     ref,
     width: 360 * S,
     height: 640 * S,
     className: "dgcd-cv"
-  }), h("p", {
+  }), moving && gifUrl && h("img", {
+    className: "dgcd-gif",
+    src: gifUrl,
+    alt: ""
+  })), gif && h("div", {
+    className: "dgcd-pick",
+    role: "radiogroup"
+  }, [[true, "움직이는 GIF"], [false, "멈춘 사진"]].map(([v, l]) => h("button", {
+    key: l,
+    role: "radio",
+    "aria-checked": moving === v,
+    className: "dgcd-pk" + (moving === v ? " on" : ""),
+    onClick: () => pickMoving(v)
+  }, h("i", null, moving === v ? "■" : "□"), l))), h("p", {
     className: "dgcd-msg"
-  }, msg || (gif ? `${kind === "year" ? "달마다" : "하루씩"} 쌓이는 움직이는 카드예요` : "")), h("div", {
+  }, msg || (gif ? moving ? `${kind === "year" ? "달마다" : "하루씩"} 채워지는 GIF로 저장돼요` : "완성된 사진 한 장으로 저장돼요" : "")), h("div", {
     className: "dgcd-btns"
   }, h("button", {
     className: "dgcd-b",
@@ -3830,6 +3854,8 @@ function ReportSummary({
   const [showDays, setShowDays] = useState(!!initDay);
   const [more, setMore] = useState(false);
   const [card, setCard] = useState(false);
+  const [tapeOpen, setTapeOpen] = useState(null);
+  useEffect(() => setTapeOpen(null), [kind, off]);
   const s0 = useMemo(() => dgStats(all, kind, off), [all, kind, off]);
   const h = React.createElement;
   const listable = kind === "week" || kind === "stats";
@@ -4253,15 +4279,45 @@ function ReportSummary({
     const lead = kind === "week" ? off === 0 ? "이번 주엔" : "그 주엔" : kind === "stats" ? `${Number(s0.days[0].key.slice(5, 7))}월엔` : off === 0 ? "올해" : `${s0.year}년엔`;
     const num = kind === "year" && !yKeep ? s0.expense : s0.total;
     const verb = yKeep ? "모았어요" : "썼어요";
-    const cell = (l, v, c) => h("div", {
-      key: l
-    }, h("small", null, l), h("b", {
+    const cell = (l, v, c, ty) => h("div", {
+      key: l,
+      className: ty ? "dgy-tp" + (tapeOpen === ty ? " on" : "") : undefined,
+      role: ty ? "button" : undefined,
+      "aria-expanded": ty ? tapeOpen === ty : undefined,
+      onClick: ty ? () => setTapeOpen(tapeOpen === ty ? null : ty) : undefined
+    }, h("small", null, l, ty && h("em", null, tapeOpen === ty ? " ▴" : " ▾")), h("b", {
       className: c || ""
     }, v));
     let tape = null;
-    if (kind === "stats" && s0.income > 0) {
+    let tapeList = null;
+    if (kind === "stats") {
       const left = s0.income - s0.total - monthKeep;
-      tape = [cell("들어온 돈", "+" + man(s0.income), "g"), cell("모은 돈", man(monthKeep), "y"), cell(left >= 0 ? "남은 돈" : "모자란 돈", man(Math.abs(left)), left < 0 ? "r" : "")];
+      tape = [cell("들어온 돈", s0.income > 0 ? "+" + man(s0.income) : "0", "g", "income"), cell("모은 돈", man(monthKeep), "y", "keep"), s0.income > 0 ? cell(left >= 0 ? "남은 돈" : "모자란 돈", man(Math.abs(left)), left < 0 ? "r" : "") : cell("쓴 돈", man(s0.total))];
+      if (tapeOpen) {
+        const ym = ymOf(from);
+        const rows = all.filter(t => t.type === tapeOpen && ymOf(t.date) === ym).sort((a, b) => a.date < b.date ? -1 : 1);
+        tapeList = h("div", {
+          className: "dgy-tl"
+        }, rows.length ? rows.map(t => h("button", {
+          key: t.id,
+          className: "dgy-tl-r",
+          onClick: () => onEdit && onEdit(t)
+        }, h("span", {
+          className: "e"
+        }, catInfo(t.category).emoji), h("span", {
+          className: "d"
+        }, md(t.date)), h("span", {
+          className: "n"
+        }, labelOf(t)), h("i"), h("b", {
+          className: tapeOpen
+        }, (tapeOpen === "income" ? "+" : "") + fmtN(t.amount)), h("span", {
+          className: "ed"
+        }, "고치기"))) : h("p", {
+          className: "dgy-tl-0"
+        }, tapeOpen === "income" ? "이 달 들어온 돈 기록이 없어요" : "이 달 모은 돈 기록이 없어요"), h("p", {
+          className: "dgy-tl-h"
+        }, rows.length ? "줄을 누르면 고칠 수 있어요 · " : "", "새로 적기는 계산대 ", tapeOpen === "income" ? "수입" : "모음", " 키로"));
+      }
     }
     if (kind === "year" && s0.income > 0) tape = [cell("번 돈", man(s0.income), "g"), yKeep ? cell("쓴 돈", man(s0.expense)) : cell("모은 돈", "0", "y"), cell(s0.left >= 0 ? "남은 돈" : "모자란 돈", man(Math.abs(s0.left)), s0.left < 0 ? "r" : "y")];
     heroNew = h("div", {
@@ -4280,7 +4336,7 @@ function ReportSummary({
       key: i
     }, h("span", null, e), t)))), tape && h("div", {
       className: "dgy-tape"
-    }, tape));
+    }, tape), tapeList);
   }
   const deep = simple && kind === "stats" ? dgMonthDeep(all, s0) : null;
   const anaEl = deep && h(React.Fragment, null, deep.change && deep.change.length > 0 && [secH(`${deep.pm}월과 달라진 것`, "같은 날까지 · 횟수"), h("div", {
@@ -4489,13 +4545,13 @@ function DgTear({
   return h("button", {
     className: "dgtr" + (cut ? " cut" : ""),
     onClick: go
+    ,
+    "aria-label": "계산대로"
   }, h("span", {
     className: "dgtr-line"
-  }, h("b", {
-    className: "dgtr-sc"
-  }, "✂")), h("span", {
-    className: "dgtr-stub"
-  }, "떼고 계산대로"));
+  }), h("span", {
+    className: "dgtr-coin"
+  }, DG_PIX_COIN, h("b", null, "땡그랑")));
 }
 
 /* 서랍: 크림 몸체 + 기간별 LED 줄 (비교 막대·덜/더) */
@@ -10209,6 +10265,22 @@ function Style() {
 .app-root.app-root .dgy-tape div{background:#fffdf7!important;color:#3a332a!important;box-shadow:inset 0 0 0 1.5px #d3c9b6}
 .app-root.app-root .dgy-tape small{color:#857a68!important}
 .app-root.app-root .dgy-tape b.g{color:#3f8f6a!important}
+.app-root.app-root .dgy-tape .dgy-tp{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app-root.app-root .dgy-tape .dgy-tp em{font-style:normal;color:#b0a48e}
+.app-root.app-root .dgy-tape .dgy-tp.on{box-shadow:inset 0 0 0 2px #e0892f!important;background:#fff6e3!important}
+.app-root.app-root .dgy-tape .dgy-tp.on em{color:#e0892f}
+.app-root .dgy-tl{margin-top:6px;background:#fffdf7;border-radius:5px;padding:4px 10px 8px;box-shadow:inset 0 0 0 1.5px #d3c9b6}
+.app-root.app-root .dgy-tl-r{border:0!important;border-bottom:1px dashed #d9cdb5!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+.app-root .dgy-tl-r{display:flex;align-items:center;gap:6px;width:100%;padding:8px 0;border-bottom:1px dashed #d9cdb5;background:none;text-align:left;color:#3a332a}
+.app-root .dgy-tl-r .e{font-size:16px;width:20px;text-align:center}
+.app-root .dgy-tl-r .d{font:700 12px "DgPix",var(--ui);color:#857a68}
+.app-root .dgy-tl-r .n{font-size:14px;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-root .dgy-tl-r i{flex:1;border-bottom:1.5px dotted #cbbfa6;margin:0 2px;align-self:center;height:0}
+.app-root .dgy-tl-r b{font:700 14px "DgPix",var(--ui)}
+.app-root .dgy-tl-r b.income{color:#3f8f6a}.app-root .dgy-tl-r b.keep{color:#b07d10}
+.app-root .dgy-tl-r .ed{font-size:11px;color:#a39883;border:1px solid #d3c9b6;border-radius:4px;padding:1px 5px}
+.app-root .dgy-tl-0{margin:10px 0 2px;font-size:13.5px;color:#6f6553}
+.app-root .dgy-tl-h{margin:8px 0 0;font-size:11.5px;color:#a39883}
 .app-root.app-root .dgr-tabs .dgr-tab{border-color:#5a5143!important;color:#5a5143!important}
 .app-root.app-root .dgr-tabs .dgr-tab.on{background:#3a332a!important;color:#fffdf7!important;border-color:#3a332a!important}
 .app-root.app-root .dgy-cell{border:1.5px solid #cfc5b2!important;box-shadow:0 2px 0 #d9d0bd!important;border-radius:8px!important;color:#3a332a!important}
@@ -10303,6 +10375,18 @@ function Style() {
   .app-root.app-root .line-board .lb-gap .lg-go,.app-root.app-root .line-board .lb-gap .lg-x{height:36px!important}
   .app-root.app-root .line-board:has(.lb-gap) .dgrl-h{display:none!important}
 }
+/* 1.14 결산 카드 미리보기·고르기, 영수증 끝 땡그랑 동전 키, 숫자 키 픽셀 글씨 */
+.app-root .dgcd-view{position:relative;line-height:0;width:100%}
+.app-root .dgcd-gif{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:6px;pointer-events:none}
+.app-root .dgcd-pick{display:flex;gap:6px;width:100%;margin-top:8px}
+.app-root.app-root .dgcd-pk{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:34px;border:1.5px solid #6a6458;border-radius:4px;background:transparent;color:#cfc8b8;font:700 12.5px "DgPix",var(--ui)}
+.app-root.app-root .dgcd-pk i{font-style:normal;font-size:12px}
+.app-root.app-root .dgcd-pk.on{border-color:#f2c94c;color:#f2c94c}
+.app-root.app-root .dgtr-coin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:6px auto 0;width:84px;height:72px;border-radius:12px;background:linear-gradient(180deg,#463f36,#332d26);box-shadow:0 3px 0 #1f1b16;color:#fff}
+.app-root.app-root .dgtr-coin svg{width:24px;height:24px}
+.app-root.app-root .dgtr-coin b{font:700 14px "DgPix",var(--ui)}
+.app-root.app-root .dgtr.dgdn .dgtr-coin,.app-root.app-root .dgtr:active .dgtr-coin{transform:translateY(2px);box-shadow:0 1px 0 #1f1b16}
+.app-root.app-root .npad .kgrid .pk:not(.dgdept):not(.dgcoin-k){font-family:"DgPix",var(--ui)!important;font-weight:700!important}
 
 `);
 }
