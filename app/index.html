@@ -2049,7 +2049,7 @@ function DdaenggeurangApple() {
   const doneNew = () => setSettings([...settings.filter(x => !String(x).startsWith("new:")), "new:1.14"]);
   // 어제의 영수증: 아침 8시 이후 처음 열 때 하루 한 번 (rcpt:<오늘 날짜>, 지난 날짜 표시는 지운다)
   const rcptKey = "rcpt:" + todayStr();
-  const showRcpt = tab === "home" && !whatsNew && !window.__dgNoRcpt && transactions.length > 0 && new Date().getHours() >= 8 && !settings.includes(rcptKey);
+  const showRcpt = tab === "home" && !qs.get("say") && !whatsNew && !window.__dgNoRcpt && transactions.length > 0 && new Date().getHours() >= 8 && !settings.includes(rcptKey);
   // 매일 아침 어제의 영수증 알림(토스 푸시 08:00) 신청. 동의하면 alarm 표시
   const alarmOn = settings.includes("alarm");
   // 1.7: 계산대 입력 방식(불러 주기 / 키패드). 마지막에 쓴 쪽을 기억
@@ -2065,6 +2065,21 @@ function DdaenggeurangApple() {
     setVoiceModeRaw(v);
     if (!v) setPhotoPad(null);
   };
+  // 1.15 아이폰 단축어: intoss://ddanggeurang?say=<캡쳐에서 읽은 글> → 말로 적기 판에 줄로 채워 열기(넣기는 사용자가)
+  const sayDone = useRef(false);
+  useEffect(() => {
+    const say = qs.get("say");
+    if (!say || sayDone.current || !txLoaded) return;
+    sayDone.current = true;
+    const titles = [...new Set(transactions.map(t => (t.title || "").trim()).filter(Boolean))];
+    const text = dgPasteText(String(say).slice(0, 4000).trim(), titles);
+    if (!parseBatch(text, todayStr(), kwHome).length) {
+      showToast("캡쳐에서 금액을 찾지 못했어요", 3200);
+      return;
+    }
+    setPhotoPad({ id: Date.now(), text, imgs: [], say: true });
+    setVoiceModeRaw(true);
+  }, [txLoaded]);
   const askAlarm = () => {
     if (!window.__AIT || !window.__AIT.notifyAgree) return showToast("토스 앱에서 신청할 수 있어요");
     window.__AIT.notifyAgree("ddanggeurang-daily", r => {
@@ -6731,6 +6746,8 @@ function VoicePad({
 }) {
   const h = React.createElement;
   const [text, setText] = useState(photo ? photo.text : "");
+  // 1.15 단축어(?say=)로 받은 글은 사진 판이 아니라 보통 말로 적기 칸에 채움
+  const shot = photo && !photo.say;
   const [off, setOff] = useState({});
   // 1.7.1 고른 분류: 이름별로 기억(같은 이름은 한 번만 고르면 됨). 펼친 줄은 pick
   const [cat, setCat] = useState({});
@@ -6778,7 +6795,7 @@ function VoicePad({
   // 1.8.5 결제 알림 붙여넣기: 클립보드를 읽을 수 있으면 바로, 아니면 칸을 잡고 길게 눌러 붙여넣기 안내
   const [pasteTip, setPasteTip] = useState(false);
   const putPaste = t => {
-    setText(cur => (cur.trim() ? cur.replace(/\s*$/, "") + "\n" : "") + dgCardText(t.trim()));
+    setText(cur => (cur.trim() ? cur.replace(/\s*$/, "") + "\n" : "") + dgPasteText(t.trim()));
     setOff({});
     setPick(null);
     setPasteTip(false);
@@ -6831,11 +6848,11 @@ function VoicePad({
     onClick: e => e.target.closest("button") ? null : focus()
   }, h("div", {
     className: "dgvo-cap"
-  }, photo ? h("span", null, "📷 사진 ", photo.imgs.length, "장에서 ", rows.length, "건") : h("span", null, h("i", null, DG_PIX_MIC), " 불러 주세요"), h("span", null, date.slice(5).replace("-", "."), onPad && h("button", {
+  }, shot ? h("span", null, "📷 사진 ", photo.imgs.length, "장에서 ", rows.length, "건") : photo ? h("span", null, "📋 캡쳐 글에서 ", rows.length, "건") : h("span", null, h("i", null, DG_PIX_MIC), " 불러 주세요"), h("span", null, date.slice(5).replace("-", "."), onPad && h("button", {
     className: "dgvo-pad",
     onClick: onPad,
     "aria-label": "닫기"
-  }, "✕ 닫기"))), photo && h("div", {
+  }, "✕ 닫기"))), shot && h("div", {
     className: "dgph-shots"
   }, photo.imgs.map((u, i) => h("img", {
     key: i,
@@ -6843,7 +6860,7 @@ function VoicePad({
     alt: ""
   }))), h("textarea", {
     ref: ta,
-    className: "dgvo-ta" + (photo ? " dgph-hide" : ""),
+    className: "dgvo-ta" + (shot ? " dgph-hide" : ""),
     value: text,
     rows: 2,
     enterKeyHint: "done",
@@ -6851,7 +6868,7 @@ function VoicePad({
     "aria-label": "불러 주기",
     onPaste: e => {
       const t = e.clipboardData && e.clipboardData.getData("text");
-      const n = t ? dgCardText(t) : t;
+      const n = t ? dgPasteText(t) : t;
       if (t && n !== t) {
         e.preventDefault();
         setText(cur => (cur.trim() ? cur.replace(/\s*$/, "") + "\n" : "") + n.trim());
@@ -6922,8 +6939,8 @@ function VoicePad({
     className: "dgvo-btns"
   }, h("button", {
     className: "pk white dgvo-clr",
-    onClick: photo && onPhotoAgain ? onPhotoAgain : reset
-  }, photo ? "다시 고르기" : "지우기"), h("button", {
+    onClick: shot && onPhotoAgain ? onPhotoAgain : reset
+  }, shot ? "다시 고르기" : "지우기"), h("button", {
     className: "pk eq dgvo-go",
     disabled: !chosen.length,
     onClick: () => {
@@ -7136,7 +7153,22 @@ function dgCleanName(nm) {
 const DG_LIST_SKIP = /잔액|누적|한도|합\s*계|총\s*액|이번\s*달|지난\s*달|전체|사용\s*금액|결제\s*예정|포인트|혜택|적립|캐시백/;
 function dgListLines(t, base, titles) {
   const out = [];
-  const raw = String(t || "").split(/\n/).map(s => s.trim()).filter(Boolean);
+  let raw = String(t || "").split(/\n/).map(s => s.trim()).filter(Boolean);
+  // 1.15 아이폰 글자 인식(단축어)은 왼쪽 칸을 다 읽고 오른쪽 금액 칸을 나중에 줌 → 이름 줄(바로 아래가 시간 줄)과 금액만 있는 줄을 차례로 짝지음
+  {
+    const amtOnly = /^([-−+]?)\s*(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원$/;
+    const timeLn = l => /^\d{1,2}:\d{2}(?!\d)/.test(l);
+    const inline = raw.some(l => !amtOnly.test(l) && !timeLn(l) && /\S\s*[-−]?\s*(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원$/.test(l));
+    const amts = raw.filter(l => amtOnly.test(l));
+    const minus = amts.filter(l => /^[-−]/.test(l));
+    const use = minus.length ? minus : amts;
+    const heads = raw.map((l, i) => i).filter(i => !amtOnly.test(raw[i]) && !timeLn(raw[i]) && raw[i + 1] && timeLn(raw[i + 1]));
+    if (!inline && heads.length && heads.length === use.length) {
+      let k = 0;
+      const hs = new Set(heads);
+      raw = raw.flatMap((l, i) => amtOnly.test(l) ? [] : [hs.has(i) ? l + " " + use[k++] : l]);
+    }
+  }
   let date = null;
   const by = Number(base.slice(0, 4)),
     bm = Number(base.slice(5, 7));
@@ -7205,6 +7237,18 @@ function dgListLines(t, base, titles) {
   }
   return out;
 }
+// 1.15 붙여넣은 글·단축어로 받은 글: 카드 문자면 dgCardText, 아니면 사진과 같은 규칙. 아무 줄도 못 만들면 그대로
+function dgPasteText(t, titles) {
+  if (!/\n|\d\s*원/.test(t)) return t;
+  try {
+    const r = dgPhotoText([{ t, t2: "" }], todayStr(), titles || []).text.trim();
+    // 한 줄을 붙이면 손대지 않음(앞에 날짜만 붙어 보기 싫음). 카드 문자는 dgPhotoText가 정리
+    if (!r || !/\n/.test(t) && !dgIsCard(t)) return t;
+    return r;
+  } catch (e) {
+    return t;
+  }
+}
 // 사진마다 읽은 글 → 몰아쓰기 줄 글(parseBatch가 읽는 꼴) + 찾은 칸
 function dgPhotoText(reads, base, titles) {
   const lines = [];
@@ -7227,7 +7271,9 @@ function dgPhotoText(reads, base, titles) {
       }
       continue;
     }
-    const rc = dgRcptLine(r.t, r.t2, base, titles);
+    // 1.15 결제 내역 목록 꼴(이름 줄 바로 아래 '11:02 | …' 시간 줄)이고 영수증 표지가 없으면 목록 먼저(영수증 규칙이 '전체기간' 같은 글을 가게로 잡음)
+    const listFirst = /(^|\n)\s*\d{1,2}:\d{2}(?!\d)/.test(r.t) && !dgRcptLike(r.t) && dgListLines(r.t, base, titles).length > 0;
+    const rc = listFirst ? null : dgRcptLine(r.t, r.t2, base, titles);
     if (!rc) {
       // 결제 내역 목록(토스·카드앱·은행앱 캡쳐): '가게 6,200원' + 아랫줄 '11:13 · 카드 · 일시불'
       const ls = dgListLines(r.t, base, titles);
